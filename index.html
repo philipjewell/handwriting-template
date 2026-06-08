@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Handwriting Worksheet Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&family=Pinyon+Script&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #ffffff;
+      --surface:   #f4f4f2;
+      --border:    rgba(0,0,0,0.15);
+      --border-md: rgba(0,0,0,0.28);
+      --text:      #1a1a1a;
+      --text-muted:#666;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #eeecea;
+      color: var(--text);
+      padding: 24px 16px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    /* ── Controls panel ── */
+    #controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 20px;
+      max-width: 860px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .ctrl-group label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 500;
+    }
+
+    textarea, select {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 7px 9px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-md);
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+      line-height: 1.5;
+    }
+
+    select { height: 36px; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--text);
+    }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .pill {
+      font-size: 12px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 0.5px solid var(--border-md);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.1s, color 0.1s;
+    }
+    .pill:hover { background: #e4e2e0; }
+    .pill.active { background: var(--text); color: var(--bg); border-color: transparent; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-family: inherit;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-md);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #e4e2e0; }
+    button.primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: transparent;
+    }
+    button.primary:hover { opacity: 0.82; }
+
+    /* ── Worksheet ── */
+    #worksheet {
+      background: white;
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px 52px;
+      max-width: 860px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    .writing-row {
+      position: relative;
+      margin-bottom: 18px;
+      # overflow: hidden;
+    }
+
+    // .rule-top { position: absolute; top: 0;    left: 0; right: 0; border-top: 1.8px solid #444; }
+    .rule-mid  { position: absolute; top: 30%; left: 0; right: 0; border-top: 1.4px dashed #bbb; }
+    // .rule-bot  { position: absolute; bottom: 0; left: 0; right: 0; border-top: 1.8px solid #444; }
+
+    .trace-text {
+      display: block;
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      white-space: pre-wrap;
+      line-height: 0.75;
+      color: transparent;
+      -webkit-text-stroke: 1.8px rgba(80,80,200,0.32);
+      text-stroke: 1.8px rgba(80,80,200,0.32);
+      border-top: 1.8px solid #444;
+      border-bottom: 1.8px solid #444;
+    }
+
+    .font-print   .trace-text { font-family: 'Roboto', sans-serif; font-weight: 700; }
+    .font-cursive .trace-text { font-family: 'Pinyon Script', cursive; font-weight: 400; }
+
+    /* ── Print styles ── */
+    @media print {
+      body { background: white; padding: 0; }
+      h1, #controls { display: none !important; }
+      #worksheet {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 18mm 22mm;
+        max-width: none;
+      }
+      @page { size: landscape; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Handwriting worksheet builder</h1>
+
+<div id="controls">
+  <div class="ctrl-group" style="flex:2; min-width:200px;">
+    <label>Text to practice</label>
+    <textarea id="textInput" placeholder="Type letters or words here…">Hello</textarea>
+  </div>
+
+  <div class="ctrl-group">
+    <label>Font style</label>
+    <select id="fontSelect">
+      <option value="print">Print (Roboto)</option>
+      <option value="cursive">Cursive (Pinyon Script)</option>
+    </select>
+
+    <label style="margin-top:10px;">Case</label>
+    <div class="pill-row">
+      <span class="pill active" id="pillNormal" onclick="setCase('normal')">Normal</span>
+      <span class="pill"        id="pillUpper"  onclick="setCase('upper')">All caps</span>
+      <span class="pill"        id="pillLower"  onclick="setCase('lower')">Lowercase</span>
+    </div>
+
+    <label style="margin-top:10px;">Quick fill</label>
+    <div class="pill-row">
+      <span class="pill" id="pillAlpha" onclick="fillAlpha()">Alphabet</span>
+    </div>
+  </div>
+
+  <div class="ctrl-group">
+    <label>Font size: <span id="sizeVal">72</span>px</label>
+    <input type="range" id="fontSize" min="32" max="120" step="4" value="72">
+
+    <label style="margin-top:10px;">Repeat to fill page</label>
+    <div class="pill-row">
+      <span class="pill active" id="pillRepeatNo"  onclick="setRepeat(false)">Once</span>
+      <span class="pill"        id="pillRepeatYes" onclick="setRepeat(true)">Repeat</span>
+    </div>
+  </div>
+
+  <div class="btn-row ctrl-group" style="min-width:unset; justify-content:flex-end;">
+    <button class="primary" onclick="window.print()">&#x2399; Print</button>
+  </div>
+</div>
+
+<div id="worksheet" class="font-print">
+  <div id="sheetContent"></div>
+</div>
+
+<script>
+  const textInput    = document.getElementById('textInput');
+  const fontSelect   = document.getElementById('fontSelect');
+  const fontSizeEl   = document.getElementById('fontSize');
+  const sizeValEl    = document.getElementById('sizeVal');
+  const sheetContent = document.getElementById('sheetContent');
+  const worksheet    = document.getElementById('worksheet');
+
+  let repeatMode = false;
+  let caseMode   = 'normal';
+
+  // Cap-height ratio: what fraction of font-size is the actual capital letter height.
+  // Used to add padding so caps fill top-to-bottom exactly.
+  const capHeightRatio = { print: 0.72, cursive: 0.62 };
+
+  fontSizeEl.addEventListener('input', () => {
+    sizeValEl.textContent = Math.round(fontSizeEl.value);
+    buildWorksheet();
+  });
+  textInput.addEventListener('input', buildWorksheet);
+  fontSelect.addEventListener('change', buildWorksheet);
+
+  function setRepeat(val) {
+    repeatMode = val;
+    document.getElementById('pillRepeatNo').classList.toggle('active', !val);
+    document.getElementById('pillRepeatYes').classList.toggle('active', val);
+    buildWorksheet();
+  }
+
+  function setCase(mode) {
+    caseMode = mode;
+    document.getElementById('pillNormal').classList.toggle('active', mode === 'normal');
+    document.getElementById('pillUpper').classList.toggle('active', mode === 'upper');
+    document.getElementById('pillLower').classList.toggle('active', mode === 'lower');
+    buildWorksheet();
+  }
+
+  function fillAlpha() {
+    textInput.value = 'Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz';
+    const p = document.getElementById('pillAlpha');
+    p.classList.add('active');
+    setTimeout(() => p.classList.remove('active'), 500);
+    buildWorksheet();
+  }
+
+  function applyCase(str) {
+    if (caseMode === 'upper') return str.toUpperCase();
+    if (caseMode === 'lower') return str.toLowerCase();
+    return str;
+  }
+
+  function buildWorksheet() {
+    const fontSize  = parseInt(fontSizeEl.value);
+    const fontStyle = fontSelect.value;
+
+    worksheet.className = 'font-' + fontStyle;
+
+    const ratio   = capHeightRatio[fontStyle];
+    const padding = (fontSize * (1 - ratio)) / 2;
+    const rowH    = fontSize;
+
+    const rawLines = (textInput.value || 'A').split('\n');
+    let renderLines = rawLines.filter(l => l !== '');
+    if (renderLines.length === 0) renderLines = [textInput.value || 'A'];
+
+    if (repeatMode) {
+      const gap     = 14;
+      const pageH   = 560;
+      const maxLines = Math.max(1, Math.floor(pageH / (rowH + gap))*1.5);
+      const base    = [...renderLines];
+      renderLines   = [];
+      let i = 0;
+      while (renderLines.length < maxLines) {
+        renderLines.push(base[i % base.length]);
+        i++;
+      }
+    }
+
+    sheetContent.innerHTML = '';
+
+    renderLines.forEach(lineText => {
+      const row = document.createElement('div');
+      row.className    = 'writing-row';
+      // row.style.height = rowH + 'px';
+
+      const topRule = document.createElement('div'); topRule.className = 'rule-top';
+      const midRule = document.createElement('div'); midRule.className = 'rule-mid';
+      const botRule = document.createElement('div'); botRule.className = 'rule-bot';
+
+      const span = document.createElement('span');
+      span.className        = 'trace-text';
+      span.style.fontSize   = fontSize + 'px';
+      // span.style.paddingTop = padding + 'px';
+      span.textContent      = applyCase(lineText);
+
+      row.appendChild(topRule);
+      row.appendChild(midRule);
+      row.appendChild(botRule);
+      row.appendChild(span);
+      sheetContent.appendChild(row);
+    });
+  }
+
+  buildWorksheet();
+</script>
+</body>
+</html>
